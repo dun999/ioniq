@@ -1,6 +1,6 @@
 # ioniq design
 
-**Matte black, with glass controls.** The app is a matte-black surface. The things you press are clear glass, lit by a single light from above. People appear as tinted glass marbles. Only two things carry colour: people, and money coming in.
+**Matte black, with flat controls.** The app is a matte-black surface. The things you press are flat: a quiet tint, or solid white for the main action. People appear as flat characters (a skeleton, dragon, pigeon, cat, fox, frog, ghost, alien, robot, owl, bear or octopus) on a flat colour, both picked from their address. Only two things carry colour: people, and money coming in.
 
 ## Rules
 
