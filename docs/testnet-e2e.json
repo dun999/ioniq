@@ -1,0 +1,200 @@
+{
+  "network": "Aevum testnet (chain 44005)",
+  "app": "http://localhost:3100",
+  "ranAt": "2026-12-09T13:53:41.729Z",
+  "people": {
+    "ana_m551": "0xeE71e7953c3aaC5f1b971756dC2c7ab2AC0b405E",
+    "leo_m551": "0x33cEE99c0899080DA1999Aa375d7e1B21FC6A831"
+  },
+  "balances": {
+    "ana_m551": "0.35",
+    "leo_m551": "1.15"
+  },
+  "expected": {
+    "ana_m551": "0.35",
+    "leo_m551": "1.15"
+  },
+  "failures": [],
+  "transactions": [
+    {
+      "step": "Ana signs up: passkey, account, @username, $0.75 demo money",
+      "by": "ana",
+      "via": "create",
+      "hash": "0xe3cd4bda41310aba31ff9700ce2a04185d23d36589ece131f51c4557ca526c71",
+      "status": "success",
+      "block": 5286311,
+      "gasUsed": 161564,
+      "explorer": "https://explorer-test.qday.info/tx/0xe3cd4bda41310aba31ff9700ce2a04185d23d36589ece131f51c4557ca526c71"
+    },
+    {
+      "step": "Ana signs up: passkey, account, @username, $0.75 demo money",
+      "by": "ana",
+      "via": "passkey",
+      "hash": "0x80479850a862ae449318589713063561d26154947424b4856b7b1f5eb336d8cc",
+      "status": "success",
+      "block": 5286314,
+      "gasUsed": 368612,
+      "explorer": "https://explorer-test.qday.info/tx/0x80479850a862ae449318589713063561d26154947424b4856b7b1f5eb336d8cc"
+    },
+    {
+      "step": "Ana signs up: passkey, account, @username, $0.75 demo money",
+      "by": "ana",
+      "via": "faucet",
+      "hash": "0x88a1b4b3f347d90f92dab4f66212c0dc31992f833b79f1e89434b8bd39c62bae",
+      "status": "success",
+      "block": 5286316,
+      "gasUsed": 62383,
+      "explorer": "https://explorer-test.qday.info/tx/0x88a1b4b3f347d90f92dab4f66212c0dc31992f833b79f1e89434b8bd39c62bae"
+    },
+    {
+      "step": "Leo signs up: passkey, account, @username, $0.75 demo money",
+      "by": "leo",
+      "via": "create",
+      "hash": "0x408fd50b91c490099985b96c357ab9559460ed08ec37372590eb1dd2735f1f18",
+      "status": "success",
+      "block": 5286330,
+      "gasUsed": 161576,
+      "explorer": "https://explorer-test.qday.info/tx/0x408fd50b91c490099985b96c357ab9559460ed08ec37372590eb1dd2735f1f18"
+    },
+    {
+      "step": "Leo signs up: passkey, account, @username, $0.75 demo money",
+      "by": "leo",
+      "via": "passkey",
+      "hash": "0xf555e3e988af723587be9f679139d9b675b0fad1e54fed5d1fca9b0d4791c546",
+      "status": "success",
+      "block": 5286332,
+      "gasUsed": 375610,
+      "explorer": "https://explorer-test.qday.info/tx/0xf555e3e988af723587be9f679139d9b675b0fad1e54fed5d1fca9b0d4791c546"
+    },
+    {
+      "step": "Leo signs up: passkey, account, @username, $0.75 demo money",
+      "by": "leo",
+      "via": "faucet",
+      "hash": "0x15b98ed612edfb87985e6fcd2c288e912a9f39de6e4ee8a316b32d21d31ea094",
+      "status": "success",
+      "block": 5286334,
+      "gasUsed": 62383,
+      "explorer": "https://explorer-test.qday.info/tx/0x15b98ed612edfb87985e6fcd2c288e912a9f39de6e4ee8a316b32d21d31ea094"
+    },
+    {
+      "step": "Ana sends Leo $0.30 with Face ID",
+      "by": "ana",
+      "via": "passkey",
+      "hash": "0x3ceb47d4aeaca264b18c3de7d0d2ea632a5b433b3d36df9c1d580ad2bf601187",
+      "status": "success",
+      "block": 5286347,
+      "gasUsed": 332135,
+      "explorer": "https://explorer-test.qday.info/tx/0x3ceb47d4aeaca264b18c3de7d0d2ea632a5b433b3d36df9c1d580ad2bf601187"
+    },
+    {
+      "step": "Leo requests $0.25 with a payment link",
+      "by": "leo",
+      "via": "passkey",
+      "hash": "0x97ee880df7bcb3572d53e637278d6ba6532ed581e53dd79f82dab4be270a6146",
+      "status": "success",
+      "block": 5286350,
+      "gasUsed": 381684,
+      "explorer": "https://explorer-test.qday.info/tx/0x97ee880df7bcb3572d53e637278d6ba6532ed581e53dd79f82dab4be270a6146"
+    },
+    {
+      "step": "Ana pays Leo's request link with Face ID",
+      "by": "ana",
+      "via": "passkey",
+      "hash": "0xd23e96068746d7287448f2451df5ec373dc73e9e69d01491786a470ad31854a7",
+      "status": "success",
+      "block": 5286354,
+      "gasUsed": 378203,
+      "explorer": "https://explorer-test.qday.info/tx/0xd23e96068746d7287448f2451df5ec373dc73e9e69d01491786a470ad31854a7"
+    },
+    {
+      "step": "Ana turns on assistant limits with Face ID ($25 per payment)",
+      "by": "ana",
+      "via": "passkey",
+      "hash": "0xc73ba5e2d7d94f9321aeecb08003bffff403f9e8a5edd5719437add28aff626b",
+      "status": "success",
+      "block": 5286358,
+      "gasUsed": 401294,
+      "explorer": "https://explorer-test.qday.info/tx/0xc73ba5e2d7d94f9321aeecb08003bffff403f9e8a5edd5719437add28aff626b"
+    },
+    {
+      "step": "Assistant pays Leo $0.10, one tap, no Face ID (device key)",
+      "by": "ana",
+      "via": "session",
+      "hash": "0x22d43b6d8993b1a6da777a7f363372c405773f3243884ca139f3d1fed20a208a",
+      "status": "success",
+      "block": 5286374,
+      "gasUsed": 345553,
+      "explorer": "https://explorer-test.qday.info/tx/0x22d43b6d8993b1a6da777a7f363372c405773f3243884ca139f3d1fed20a208a"
+    },
+    {
+      "step": "Assistant splits a $0.40 lunch with Leo (one tap)",
+      "by": "ana",
+      "via": "session",
+      "hash": "0xeeaf09f9e105734f7a2543d46b5d893b3770805f4ddda189d1624ad1d31e8e7b",
+      "status": "success",
+      "block": 5286379,
+      "gasUsed": 449894,
+      "explorer": "https://explorer-test.qday.info/tx/0xeeaf09f9e105734f7a2543d46b5d893b3770805f4ddda189d1624ad1d31e8e7b"
+    },
+    {
+      "step": "Leo pays his $0.20 share with Face ID",
+      "by": "leo",
+      "via": "passkey",
+      "hash": "0xe6c000d2b2018ff8ae34e8cc24506f085f6799264f93b2bf4a16930c1575b592",
+      "status": "success",
+      "block": 5286383,
+      "gasUsed": 386616,
+      "explorer": "https://explorer-test.qday.info/tx/0xe6c000d2b2018ff8ae34e8cc24506f085f6799264f93b2bf4a16930c1575b592"
+    },
+    {
+      "step": "Assistant invoices Leo $0.15 (one tap)",
+      "by": "ana",
+      "via": "session",
+      "hash": "0x34a85bf635abd2685c76f1601bc42da3ecb0f7fa4181f0748c2372e842d98e7a",
+      "status": "success",
+      "block": 5286389,
+      "gasUsed": 422087,
+      "explorer": "https://explorer-test.qday.info/tx/0x34a85bf635abd2685c76f1601bc42da3ecb0f7fa4181f0748c2372e842d98e7a"
+    },
+    {
+      "step": "Leo pays the invoice link with Face ID",
+      "by": "leo",
+      "via": "passkey",
+      "hash": "0xb69112e719311622e42c24cde34c260f903555e8ac224eaca0d98bf6ceb9692d",
+      "status": "success",
+      "block": 5286392,
+      "gasUsed": 379041,
+      "explorer": "https://explorer-test.qday.info/tx/0xb69112e719311622e42c24cde34c260f903555e8ac224eaca0d98bf6ceb9692d"
+    },
+    {
+      "step": "Assistant sets up $0.05 to Leo every 2 minutes, 2 times (Face ID)",
+      "by": "ana",
+      "via": "passkey",
+      "hash": "0xa74c6edd334e5ec376215c555f03d44fb36a184127397de3ddb1cd6dfb55ebc2",
+      "status": "success",
+      "block": 5286399,
+      "gasUsed": 394683,
+      "explorer": "https://explorer-test.qday.info/tx/0xa74c6edd334e5ec376215c555f03d44fb36a184127397de3ddb1cd6dfb55ebc2"
+    },
+    {
+      "step": "Keeper runs the 1st recurring payment",
+      "by": "keeper",
+      "via": "cron",
+      "hash": "0x6fc278fef4abc8bd3e965ea5ac7390ae7536ab0f14998e3526085d2d89a08b3a",
+      "status": "success",
+      "block": 5286402,
+      "gasUsed": 68600,
+      "explorer": "https://explorer-test.qday.info/tx/0x6fc278fef4abc8bd3e965ea5ac7390ae7536ab0f14998e3526085d2d89a08b3a"
+    },
+    {
+      "step": "Keeper runs the 2nd recurring payment, 2 minutes later",
+      "by": "keeper",
+      "via": "cron",
+      "hash": "0x3e9b99e8757dd2e43fdbb0eb4c93632edda8cf749e9e9460ee979341d7a90248",
+      "status": "success",
+      "block": 5286520,
+      "gasUsed": 63800,
+      "explorer": "https://explorer-test.qday.info/tx/0x3e9b99e8757dd2e43fdbb0eb4c93632edda8cf749e9e9460ee979341d7a90248"
+    }
+  ]
+}
