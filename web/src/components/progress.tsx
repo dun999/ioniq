@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowSquareOut, Copy, ScanSmiley } from "@phosphor-icons/react";
 import { useToast } from "./toast";
 import { txUrl } from "@/lib/config";
+import { hapticSuccess, playSuccess } from "@/lib/sound";
 import type { Stage } from "@/lib/ioniq";
 
 const STAGE_TEXT: Record<Stage, { title: string; hint: string }> = {
@@ -52,9 +53,11 @@ export interface ReceiptRow {
   value: ReactNode;
 }
 
+const EASE_OUT = [0.23, 1, 0.32, 1] as const;
+
 /**
- * The end of every payment. A flat green check inside a small composition of geometric shapes (the avatar
- * palette, so it belongs to the app), then a dense receipt: who, what, fee, when, and the proof.
+ * The end of every payment. The green check springs in and draws itself with a chime and a haptic tap, and a
+ * few flat shapes burst out from behind it to the edges of the screen, then drift. Below, a dense receipt.
  */
 export function SuccessScreen({
   amount,
@@ -73,9 +76,29 @@ export function SuccessScreen({
 }) {
   const proof = hash ? txUrl(hash) : undefined;
   const toast = useToast();
+  const still = !!useReducedMotion();
+  const frame = useRef<HTMLDivElement>(null);
+  const check = useRef<HTMLDivElement>(null);
+  const [origin, setOrigin] = useState<Origin | null>(null);
   const [when] = useState(() =>
     new Date().toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }),
   );
+
+  useLayoutEffect(() => {
+    const f = frame.current?.getBoundingClientRect();
+    const c = check.current?.getBoundingClientRect();
+    if (f && c) setOrigin({ w: f.width, h: f.height, x: c.left - f.left + c.width / 2, y: c.top - f.top + c.height / 2 });
+  }, []);
+
+  // In time with the tick drawing itself. (The timer is cleared on unmount, so strict mode plays it once.)
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      playSuccess();
+      hapticSuccess();
+    }, 200);
+    return () => window.clearTimeout(id);
+  }, []);
+
   const all: ReceiptRow[] = [
     ...rows,
     { label: "Fee", value: "Free" },
@@ -107,81 +130,149 @@ export function SuccessScreen({
 
   return (
     <motion.div
-      className="fixed inset-0 z-[70] flex flex-col bg-ground px-5 pt-[var(--sat)] pb-[max(var(--sab),20px)]"
+      ref={frame}
+      className="fixed inset-0 z-[70] flex flex-col overflow-hidden bg-ground px-5 pt-[var(--sat)] pb-[max(var(--sab),20px)]"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      transition={{ duration: 0.18 }}
+      transition={{ duration: 0.15 }}
       role="status"
     >
-      <div className="no-scrollbar -mx-5 flex-1 overflow-y-auto px-5">
-        <Shapes />
-        <div className="text-center">
+      {origin && <Confetti origin={origin} still={still} />}
+      <div className="no-scrollbar relative -mx-5 flex-1 overflow-y-auto px-5">
+        <div className="grid place-items-center pt-14 pb-9">
+          <div ref={check}>
+            <Check still={still} />
+          </div>
+        </div>
+        <Rise still={still} delay={0.28} className="text-center">
           <h1 className="text-[15px] font-semibold text-up">{title}</h1>
           <div className="mt-1.5">{amount}</div>
           {children && <div className="mt-2 text-[15px] leading-snug text-fg-2">{children}</div>}
-        </div>
-        <dl className="card rows mt-6 overflow-hidden">
-          {all.map((r) => (
-            <div key={r.label} className="flex min-h-[46px] items-center justify-between gap-4 px-4 py-2.5 text-[15px]">
-              <dt className="shrink-0 text-fg-2">{r.label}</dt>
-              <dd className="min-w-0 truncate text-right font-medium">{r.value}</dd>
-            </div>
-          ))}
-        </dl>
+        </Rise>
+        <Rise still={still} delay={0.4}>
+          <dl className="card rows mt-6 overflow-hidden">
+            {all.map((r) => (
+              <div key={r.label} className="flex min-h-[46px] items-center justify-between gap-4 px-4 py-2.5 text-[15px]">
+                <dt className="shrink-0 text-fg-2">{r.label}</dt>
+                <dd className="min-w-0 truncate text-right font-medium">{r.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </Rise>
       </div>
-      <button type="button" onClick={onDone} className="btn btn-primary mt-4 w-full">
-        Done
-      </button>
+      <Rise still={still} delay={0.5} className="relative mt-4">
+        <button type="button" onClick={onDone} className="btn btn-primary w-full">
+          Done
+        </button>
+      </Rise>
     </motion.div>
   );
 }
 
-// Each shape: where it sits (viewBox 320×176), its colour, and how it enters.
-const SHAPES: { el: ReactNode; x: number; y: number; r: number }[] = [
-  { x: 74, y: 62, r: -20, el: <circle r="30" fill="#3f8bd6" /> },
-  { x: 50, y: 138, r: 30, el: <path d="M-24 0a24 24 0 0 1 48 0z" fill="#e0784c" /> },
-  { x: 252, y: 50, r: 25, el: <rect x="-17" y="-17" width="34" height="34" rx="4" fill="#d6a23c" /> },
-  { x: 262, y: 134, r: -30, el: <path d="M0-22L21 14H-21z" fill="#d05f8c" /> },
-  { x: 206, y: 156, r: 0, el: <circle r="12" fill="none" stroke="#8a6bd4" strokeWidth="7" /> },
-  { x: 118, y: 22, r: 45, el: <path d="M0 0h20a20 20 0 0 1-20 20z" fill="#34a39b" /> },
-  { x: 118, y: 154, r: -15, el: <rect x="-16" y="-4" width="32" height="8" rx="4" fill="#9c8a70" /> },
-  { x: 212, y: 20, r: 0, el: <circle r="5" fill="#e0784c" /> },
-  { x: 298, y: 92, r: 0, el: <circle r="4" fill="#3f8bd6" /> },
-  { x: 22, y: 92, r: 0, el: <circle r="4" fill="#d6a23c" /> },
+function Rise({ still, delay, className, children }: { still: boolean; delay: number; className?: string; children: ReactNode }) {
+  return (
+    <motion.div
+      className={className}
+      initial={still ? false : { opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.45, delay, ease: EASE_OUT }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/** Green disc springs in (with overshoot), the tick draws itself, two ripples spread out and fade. */
+function Check({ still }: { still: boolean }) {
+  return (
+    <div className="relative size-[92px]">
+      {!still &&
+        [0, 1].map((i) => (
+          <motion.span
+            key={i}
+            className="absolute inset-0 rounded-full border-2 border-up"
+            initial={{ scale: 1, opacity: 0 }}
+            animate={{ scale: [1, 1, 2], opacity: [0, 0.5, 0] }}
+            transition={{ duration: 1, delay: 0.3 + i * 0.25, times: [0, 0.04, 1], ease: "easeOut" }}
+          />
+        ))}
+      <motion.svg
+        viewBox="0 0 92 92"
+        className="relative block size-full"
+        initial={still ? false : { scale: 0 }}
+        animate={{ scale: 1 }}
+        transition={{ type: "spring", stiffness: 460, damping: 21 }}
+        aria-hidden
+      >
+        <circle cx="46" cy="46" r="46" fill="#30d158" />
+        <motion.path
+          d="M28.5 47.5l11 11L64 34"
+          fill="none"
+          stroke="#0a0a0b"
+          strokeWidth="7.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          // The tick is ~50.2 units long. Its own dash pattern (gap longer than the tick) avoids the dots Chrome
+          // draws for zero-length dashes with round caps when animating pathLength.
+          strokeDasharray="51 102"
+          initial={still ? false : { strokeDashoffset: 51.5, opacity: 0 }}
+          animate={{ strokeDashoffset: 0, opacity: 1 }}
+          transition={{ strokeDashoffset: { duration: 0.32, delay: 0.2, ease: EASE_OUT }, opacity: { duration: 0.01, delay: 0.2 } }}
+        />
+      </motion.svg>
+    </div>
+  );
+}
+
+interface Origin {
+  w: number;
+  h: number;
+  x: number;
+  y: number;
+}
+
+/**
+ * Six flat shapes in the avatar palette, at the screen's edges (in the empty bands above and below the
+ * receipt). Positions are % of the screen; size in px; r is the resting rotation.
+ */
+const PIECES: { left: number; top: number; size: number; r: number; hue: string; shape: ReactNode }[] = [
+  { left: 9, top: 6, size: 40, r: 0, hue: "#3f8bd6", shape: <circle r="1" /> },
+  { left: 89, top: 9, size: 26, r: 24, hue: "#d6a23c", shape: <rect x="-0.85" y="-0.85" width="1.7" height="1.7" rx="0.14" /> },
+  { left: 5, top: 25, size: 36, r: 32, hue: "#e0784c", shape: <path d="M-1 .35a1 1 0 0 1 2 0Z" /> },
+  { left: 94, top: 28, size: 30, r: -26, hue: "#d05f8c", shape: <path d="M0-.95.95.75H-.95Z" /> },
+  { left: 11, top: 82, size: 24, r: 0, hue: "#8a6bd4", shape: <circle r=".72" fill="none" stroke="currentColor" strokeWidth=".44" /> },
+  { left: 89, top: 79, size: 32, r: 40, hue: "#34a39b", shape: <path d="M-.8-.8h1.6a1.6 1.6 0 0 1-1.6 1.6Z" /> },
 ];
 
-function Shapes() {
-  const still = useReducedMotion();
-  const spring = { type: "spring", stiffness: 420, damping: 24 } as const;
+function Confetti({ origin, still }: { origin: Origin; still: boolean }) {
   return (
-    <svg viewBox="0 0 320 176" className="mx-auto mt-5 mb-3 block h-auto w-full max-w-[320px]" aria-hidden>
-      {SHAPES.map((s, i) => (
-        <g key={i} transform={`translate(${s.x} ${s.y})`}>
-          <motion.g
-            initial={still ? false : { scale: 0, rotate: s.r - 60, opacity: 0 }}
-            animate={{ scale: 1, rotate: s.r, opacity: 1 }}
-            transition={{ ...spring, delay: 0.12 + i * 0.035 }}
-          >
-            {s.el}
-          </motion.g>
-        </g>
-      ))}
-      <g transform="translate(160 88)">
-        <motion.g initial={still ? false : { scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={spring}>
-          <circle r="40" fill="#30d158" />
-          <motion.path
-            d="M-15 1l9.5 9.5L16-11"
-            fill="none"
-            stroke="#0a0a0b"
-            strokeWidth="6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            initial={still ? false : { pathLength: 0 }}
-            animate={{ pathLength: 1 }}
-            transition={{ duration: 0.35, delay: 0.12, ease: [0.23, 1, 0.32, 1] }}
-          />
-        </motion.g>
-      </g>
-    </svg>
+    <div className="pointer-events-none absolute inset-0" aria-hidden>
+      {PIECES.map((p, i) => {
+        const x = (p.left / 100) * origin.w;
+        const y = (p.top / 100) * origin.h;
+        return (
+          <div key={i} className="absolute" style={{ left: x - p.size / 2, top: y - p.size / 2, width: p.size, height: p.size }}>
+            {/* Burst: from behind the check out to the edge. */}
+            <motion.div
+              className="size-full"
+              initial={still ? false : { x: origin.x - x, y: origin.y - y, scale: 0.2, rotate: p.r - 140, opacity: 0 }}
+              animate={{ x: 0, y: 0, scale: 1, rotate: p.r, opacity: 1 }}
+              transition={{ type: "spring", stiffness: 110, damping: 15, mass: 0.9, delay: 0.16 + i * 0.03 }}
+            >
+              {/* Then drift: a slow bob and sway, each at its own pace. */}
+              <motion.svg
+                viewBox="-1 -1 2 2"
+                className="size-full overflow-visible"
+                style={{ color: p.hue, fill: p.hue }}
+                animate={still ? undefined : { y: [0, -12, 0], x: [0, i % 2 ? -6 : 6, 0], rotate: [0, i % 2 ? -14 : 14, 0] }}
+                transition={still ? undefined : { duration: 5.2 + i * 0.6, repeat: Infinity, ease: "easeInOut", delay: 1.2 + i * 0.1 }}
+              >
+                {p.shape}
+              </motion.svg>
+            </motion.div>
+          </div>
+        );
+      })}
+    </div>
   );
 }
