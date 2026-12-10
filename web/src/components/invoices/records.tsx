@@ -11,16 +11,17 @@ import { txUrl } from "@/lib/config";
 import { shortAddress, toUnits } from "@/lib/format";
 import { dateLabel, itemAmount, type InvoiceMeta, type InvoiceRecord } from "@/lib/invoices";
 
-export function useInvoices(filter: "id" | "merchant", value: string) {
+export function useInvoices(filter: "id" | "merchant", value: string | undefined, every = 15_000) {
   return useQuery({
     queryKey: ["invoices", filter, value],
+    enabled: !!value,
     queryFn: async () => {
-      const res = await fetch(`/api/invoices?${filter}=${encodeURIComponent(value)}`, { cache: "no-store" });
+      const res = await fetch(`/api/invoices?${filter}=${encodeURIComponent(value!)}`, { cache: "no-store" });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Couldn’t load invoices.");
       return data.items as InvoiceRecord[];
     },
-    refetchInterval: 15_000,
+    refetchInterval: every,
   });
 }
 

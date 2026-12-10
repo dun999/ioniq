@@ -64,6 +64,12 @@ export default function PayPage({ params }: { params: Promise<{ id: string }> })
         <p className="mt-1 text-[15px] text-fg-2">{record.meta.kind === "invoice" ? "sent an invoice for" : "requested"}</p>
         <div className="mt-5"><Money units={amount} size="hero" /></div>
         {record.meta.kind === "request" && record.meta.note && <p className="mt-4 max-w-full whitespace-pre-wrap break-words text-fg-2">{record.meta.note}</p>}
+        {record.status !== "Open" && !mine && <p className="card mt-5 w-full p-4 text-[15px] text-fg-2" role="status">
+          {record.status === "Paid"
+            ? record.paidBy?.toLowerCase() === profile?.account.toLowerCase() ? <>You paid this {noun}. The link and QR code have expired.</>
+            : <>This {noun} was already paid{record.paidByName ? <> by <strong className="text-fg">@{record.paidByName}</strong></> : ""}. The link and QR code have expired.</>
+            : <>This {noun} was cancelled. The link and QR code have expired.</>}
+        </p>}
         <PaidProof record={record} />
       </section>
       {record.meta.kind === "invoice" && <section className="mb-5">

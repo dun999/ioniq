@@ -5,14 +5,14 @@ import { useRouter } from "next/navigation";
 import { LinkSimple, NotePencil } from "@phosphor-icons/react";
 import { zeroAddress, type Hex } from "viem";
 import { useProfile } from "@/components/ioniq-provider";
-import { ShareLink } from "@/components/invoices/records";
+import { ShareLink, useInvoices } from "@/components/invoices/records";
 import { Keypad, pressKey } from "@/components/keypad";
 import { Money } from "@/components/money";
-import { ProgressOverlay } from "@/components/progress";
+import { ProgressOverlay, SuccessScreen } from "@/components/progress";
 import { TopBar } from "@/components/top-bar";
 import { useToast } from "@/components/toast";
 import { explain } from "@/lib/errors";
-import { toUnits } from "@/lib/format";
+import { shortAddress, toUnits } from "@/lib/format";
 import { createInvoice } from "@/lib/invoices";
 import { sendWithPasskey, type Stage } from "@/lib/ioniq";
 
@@ -25,6 +25,9 @@ export default function RequestPage() {
   const [id, setId] = useState<Hex>();
   const [stage, setStage] = useState<Stage | null>(null);
   const units = toUnits(amount);
+  // Watch the request once it exists. When someone pays it, the QR is done: celebrate on this screen.
+  const watch = useInvoices("id", id, 3_000);
+  const record = watch.data?.[0];
 
   async function create() {
     if (stage || !units) return;
@@ -36,6 +39,13 @@ export default function RequestPage() {
     } catch (e) { toast(explain(e), "bad"); }
     finally { setStage(null); }
   }
+  if (record?.status === "Paid") {
+    const payer = record.paidByName ? `@${record.paidByName}` : record.paidBy ? shortAddress(record.paidBy) : "";
+    return <SuccessScreen amount={<Money units={BigInt(record.amount)} size="hero" />} hash={record.paidHash ?? undefined} title="Payment received"
+      rows={note.trim() ? [{ label: "Note", value: note.trim() }] : []} onDone={() => router.replace("/home")}>
+      {payer ? <>from <strong className="text-fg">{payer}</strong></> : "Your request was paid"}
+    </SuccessScreen>;
+  }
   return <main className="flex flex-1 flex-col">
     <TopBar close title="Request money" onBack={() => router.push("/home")} />
     {id ? <>
@@ -43,7 +53,10 @@ export default function RequestPage() {
         <h1 className="mb-3 text-[17px] text-fg-2">Your payment request</h1>
         <Money units={units} size="hero" />
         {note.trim() && <p className="mt-3 break-words text-fg-2">{note.trim()}</p>}
-        <div className="mt-8"><ShareLink id={id} share /></div>
+        {record?.status === "Cancelled"
+          ? <p className="card mt-8 p-4 text-[15px] text-fg-2">This request was cancelled. Its link and QR code no longer work.</p>
+          : <><div className="mt-8"><ShareLink id={id} share /></div>
+            <p className="mt-5 flex items-center gap-2 text-[15px] text-fg-2" role="status"><span className="size-2 animate-pulse rounded-full bg-up" />Waiting for payment</p></>}
       </section>
       <button className="btn btn-secondary" onClick={() => router.replace("/home")}>Done</button>
     </> : <>

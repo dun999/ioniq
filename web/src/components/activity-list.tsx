@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import clsx from "clsx";
-import { ArrowDown, ArrowSquareOut, ArrowUUpLeft, ArrowUp, ArrowsClockwise, Gift, PiggyBank, Receipt, UsersThree, type Icon } from "@phosphor-icons/react";
+import { ArrowDown, ArrowSquareOut, ArrowUUpLeft, ArrowUp, ArrowsClockwise, Gift, PiggyBank, QrCode, Receipt, UsersThree, type Icon } from "@phosphor-icons/react";
 import type { ActivityItem, ActivityKind } from "@/app/api/activity/route";
 import { addressUrl, txUrl } from "@/lib/config";
 import { clockTime, dayLabel, shortAddress, timeAgo } from "@/lib/format";
@@ -13,6 +13,7 @@ import { Sheet } from "./sheet";
 const KIND_LABEL: Record<ActivityKind, string> = {
   payment: "Payment",
   invoice: "Invoice",
+  request: "Payment request",
   split: "Split bill",
   pot: "Group pot",
   refund: "Refund",
@@ -23,6 +24,7 @@ const KIND_LABEL: Record<ActivityKind, string> = {
 
 const KIND_ICON: Partial<Record<ActivityKind, Icon>> = {
   invoice: Receipt,
+  request: QrCode,
   split: UsersThree,
   pot: PiggyBank,
   refund: ArrowUUpLeft,

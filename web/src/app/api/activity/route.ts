@@ -5,6 +5,7 @@ import { ioniqAccountAbi, ioniqGroupsAbi, ioniqInvoicesAbi, ioniqNamesAbi } from
 import { deployBlock, explorerUrl, hasExplorer, ioniq } from "@/lib/config";
 import { clientIp, limited } from "@/lib/server/limits";
 import { serverAccount, serverClient } from "@/lib/server/wallets";
+import { readInvoices } from "../invoices/history";
 
 /**
  * GET /api/activity?account=0x…  The account's money movements, newest first, in plain terms.
@@ -15,7 +16,7 @@ import { serverAccount, serverClient } from "@/lib/server/wallets";
  */
 export const runtime = "nodejs";
 
-export type ActivityKind = "payment" | "invoice" | "split" | "pot" | "refund" | "recurring" | "welcome" | "transfer";
+export type ActivityKind = "payment" | "invoice" | "request" | "split" | "pot" | "refund" | "recurring" | "welcome" | "transfer";
 
 export interface ActivityItem {
   id: string;
@@ -103,6 +104,19 @@ async function timeOf(block: bigint): Promise<number> {
 
 type Decoded = { eventName: string; args: Record<string, unknown> };
 
+// Requests (QR / link) and invoices share one contract. Only the creation event says which it was,
+// and that never changes, so remember the answer per ID.
+const invoiceKinds = new Map<string, "invoice" | "request">();
+async function invoiceKind(id: Hex): Promise<"invoice" | "request"> {
+  const known = invoiceKinds.get(id);
+  if (known) return known;
+  const [record] = await readInvoices({ id }).catch(() => []);
+  if (!record) return "invoice";
+  const kind = record.meta.kind;
+  invoiceKinds.set(id, kind);
+  return kind;
+}
+
 function decode(log: Log): Decoded | null {
   for (const abi of decodeAbis) {
     try {
@@ -145,6 +159,11 @@ function classify(t: RawTransfer, account: Address, events: Decoded[], groups: A
   return { kind: "transfer" };
 }
 
+async function labelled(c: Pick<ActivityItem, "kind" | "memo">, events: Decoded[]): Promise<Pick<ActivityItem, "kind" | "memo">> {
+  const id = c.kind === "invoice" ? events.find(e => e.eventName === "InvoicePaid")?.args.id : undefined;
+  return typeof id === "string" ? { ...c, kind: await invoiceKind(id as Hex) } : c;
+}
+
 export async function GET(req: Request) {
   if (limited(`activity:${clientIp(req)}`, 60)) return NextResponse.json({ error: "Too many requests" }, { status: 429 });
   const account = new URL(req.url).searchParams.get("account");
@@ -182,7 +201,7 @@ export async function GET(req: Request) {
         amount: t.value.toString(),
         counterparty,
         counterpartyName: nameMap.get(counterparty.toLowerCase()),
-        ...classify(t, account, events, groups, faucet),
+        ...(await labelled(classify(t, account, events, groups, faucet), events)),
       } satisfies ActivityItem;
     }),
   );

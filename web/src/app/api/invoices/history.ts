@@ -15,6 +15,7 @@ interface Entry {
   index: number;
   hash: Hex;
   meta?: string;
+  paidBy?: Address;
 }
 
 async function rpcEntries(event: Event, filter: Filter, fromBlock: bigint, toBlock: bigint): Promise<Entry[]> {
@@ -22,6 +23,7 @@ async function rpcEntries(event: Event, filter: Filter, fromBlock: bigint, toBlo
   return logs.map(log => ({
     id: log.args.id!, block: log.blockNumber!, index: log.logIndex!, hash: log.transactionHash!,
     meta: "meta" in log.args ? log.args.meta : undefined,
+    paidBy: "paidBy" in log.args ? log.args.paidBy : undefined,
   }));
 }
 
@@ -45,7 +47,7 @@ async function history(event: Event, filter: Filter, latest: bigint): Promise<En
       if (body.status !== "1" || !Array.isArray(body.result) || body.result.length >= 1000) throw new Error();
       return body.result.map(log => {
         const { args } = decodeEventLog({ abi: [event], data: log.data, topics: log.topics.filter(Boolean) as [Hex, ...Hex[]] });
-        return { id: args.id, meta: "meta" in args ? args.meta : undefined, block: BigInt(log.blockNumber), index: Number(log.logIndex), hash: log.transactionHash };
+        return { id: args.id, meta: "meta" in args ? args.meta : undefined, paidBy: "paidBy" in args ? args.paidBy : undefined, block: BigInt(log.blockNumber), index: Number(log.logIndex), hash: log.transactionHash };
       });
     } catch {
       return rpcEntries(event, filter, deployBlock, recent - 1n);
@@ -60,7 +62,7 @@ export async function readInvoices(filter: Filter): Promise<InvoiceRecord[]> {
   // Pin reads to one fresh block so the receipt and its Paid state arrive together.
   const blockNumber = await serverClient.getBlockNumber({ cacheTime: 0 });
   const [creations, payments] = await Promise.all([history(created, filter, blockNumber), history(paid, filter, blockNumber)]);
-  const hashes = new Map(payments.map(p => [p.id, p.hash]));
+  const paidWith = new Map(payments.map(p => [p.id, p]));
   creations.sort((a, b) => Number(b.block - a.block) || b.index - a.index);
   if (!creations.length) return [];
   const states = await serverClient.multicall({
@@ -68,14 +70,21 @@ export async function readInvoices(filter: Filter): Promise<InvoiceRecord[]> {
     allowFailure: false, blockNumber,
     contracts: creations.map(({ id }) => ({ address: invoices, abi: ioniqInvoicesAbi, functionName: "getInvoice", args: [id] } as const)),
   });
-  const merchantName = await serverClient.readContract({ address: names, abi: ioniqNamesAbi, functionName: "nameOf", args: [states[0].merchant], blockNumber });
+  const payers = [...new Set(payments.map(p => p.paidBy).filter((a): a is Address => !!a))];
+  const [merchantName, ...payerNames] = await serverClient.multicall({
+    deployless: !serverClient.chain.contracts?.multicall3,
+    allowFailure: false, blockNumber,
+    contracts: [states[0].merchant, ...payers].map(account => ({ address: names, abi: ioniqNamesAbi, functionName: "nameOf", args: [account] } as const)),
+  });
+  const nameOf = new Map(payers.map((a, i) => [a, payerNames[i] ?? ""]));
   return creations.map((event, index) => {
     const state = states[index];
     return {
       id: event.id, merchant: state.merchant, merchantName, payer: state.payer, amount: state.amount.toString(),
       createdAt: Number(state.createdAt), dueAt: Number(state.dueAt), paidAt: Number(state.paidAt),
       status: state.status === 2 ? "Paid" : state.status === 3 ? "Cancelled" : "Open",
-      paidHash: hashes.get(event.id) ?? null, meta: parseMeta(event.meta ?? "", state.amount),
+      paidHash: paidWith.get(event.id)?.hash ?? null, meta: parseMeta(event.meta ?? "", state.amount),
+      paidBy: paidWith.get(event.id)?.paidBy ?? null, paidByName: nameOf.get(paidWith.get(event.id)?.paidBy!) ?? "",
     };
   });
 }

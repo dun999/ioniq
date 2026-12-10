@@ -29,6 +29,9 @@ export interface InvoiceRecord {
   paidAt: number;
   status: "Open" | "Paid" | "Cancelled";
   paidHash: Hex | null;
+  /** Who paid, from the InvoicePaid event (null while unpaid). */
+  paidBy: Address | null;
+  paidByName: string;
   meta: Meta;
 }
 
