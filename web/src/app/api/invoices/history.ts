@@ -64,6 +64,7 @@ export async function readInvoices(filter: Filter): Promise<InvoiceRecord[]> {
   creations.sort((a, b) => Number(b.block - a.block) || b.index - a.index);
   if (!creations.length) return [];
   const states = await serverClient.multicall({
+    deployless: !serverClient.chain.contracts?.multicall3,
     allowFailure: false, blockNumber,
     contracts: creations.map(({ id }) => ({ address: invoices, abi: ioniqInvoicesAbi, functionName: "getInvoice", args: [id] } as const)),
   });

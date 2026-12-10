@@ -162,6 +162,7 @@ export async function GET(req: Request) {
   );
   const counterparties = [...new Set(transfers.map((t) => (t.from.toLowerCase() === account.toLowerCase() ? t.to : t.from)))];
   const nameResults = await serverClient.multicall({
+    deployless: !serverClient.chain.contracts?.multicall3,
     contracts: counterparties.map((c) => ({ address: names, abi: ioniqNamesAbi, functionName: "nameOf", args: [c] }) as const),
     allowFailure: true,
   });
