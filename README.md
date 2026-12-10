@@ -1,6 +1,62 @@
 # ioniq
 
-ioniq is a web app for tUSD8 payments on the QDay Aevum testnet. tUSD8 is a test token. Each user controls an ioniq account with a passkey. The relayer submits signed transactions and pays the network fees in tQDAY.
+**Stablecoin payments for people new to blockchain.**
+
+With ioniq, you can pay an `@username`, split a bill, or send an invoice from your browser. You use a passkey to approve payments. Your device can ask for Face ID or a fingerprint. The app submits the payment to QDay Aevum and pays the network fee for you.
+
+We built ioniq for the Aevum Builder Challenge. The demo uses tUSD8 test tokens on the QDay Aevum testnet.
+
+[Follow the demo](#follow-the-demo) · [See the testnet transactions](#testnet-results) · [Run the app locally](#run-the-app-on-a-local-chain)
+
+## The problem
+
+A friend wants to pay their share of dinner. They know who to pay and how much they owe. Some blockchain apps require a separate wallet. The user must save a recovery phrase, select a network, and enter a wallet address. They can also need a second token for the transaction fee.
+
+Each extra choice adds work to a simple payment. It can also make the result hard to check. The sender wants to know if the payment arrived. The person who paid for dinner wants to know whose share is still due.
+
+ioniq puts the recipient, amount, and payment status first. A username identifies the recipient. A passkey confirms the payment. **Activity** shows the result.
+
+## Who it is for
+
+The primary user has used a payment app before and is new to blockchain payments. They want to send money, ask for a payment, or check that a payment arrived.
+
+| User | Task |
+| --- | --- |
+| Friends, students, and housemates | Pay a friend by username or check who has paid their share of a bill. |
+| Freelancers and small sellers | Send an invoice link or QR code and check the payment status. |
+| Group organizers | Collect contributions for a shared expense and show progress toward the goal. |
+
+## Follow the demo
+
+The recorded test uses two accounts, Ana and Leo. They start with 0.75 tUSD8 each. The test uses Chrome's virtual authenticator for the passkey confirmations.
+
+To run this demo, [start the app locally](#run-the-app-on-a-local-chain) with the demo faucet. Set `OPENROUTER_API_KEY` on the server to use the assistant. Use the usernames that you register in the steps below.
+
+1. Create two accounts with passkeys and different usernames.
+2. From Ana's account, send 0.30 tUSD8 to Leo by username.
+3. Check **Activity** in each account.
+4. From Leo's account, create a request for 0.25 tUSD8.
+5. Open the request link as Ana.
+6. Pay the request with Ana's passkey.
+7. In Ana's account, enable **Assistant limits** with a passkey.
+8. Ask the assistant to send 0.10 tUSD8 to Leo.
+9. Review the proposed payment.
+10. Confirm the payment.
+
+The recorded test also covers an invoice, a bill split, and two scheduled payments. [Complete test run](docs/testnet-e2e.json)
+
+## Testnet results
+
+The end-to-end run on QDay Aevum chain `44005` recorded 18 successful transactions. The final balances matched the expected balances of 0.35 tUSD8 for Ana and 1.15 tUSD8 for Leo. [Test run data](docs/testnet-e2e.json)
+
+| What the test shows | Transaction |
+| --- | --- |
+| Ana sends 0.30 tUSD8 to Leo by username. | [Direct payment](https://explorer-test.qday.info/tx/0x3ceb47d4aeaca264b18c3de7d0d2ea632a5b433b3d36df9c1d580ad2bf601187) |
+| Ana pays Leo through a shared request link. | [Request payment](https://explorer-test.qday.info/tx/0xd23e96068746d7287448f2451df5ec373dc73e9e69d01491786a470ad31854a7) |
+| Ana confirms an assistant payment within her spending limits. | [Session key payment](https://explorer-test.qday.info/tx/0x22d43b6d8993b1a6da777a7f363372c405773f3243884ca139f3d1fed20a208a) |
+| Leo pays his share of a bill. | [Split payment](https://explorer-test.qday.info/tx/0xe6c000d2b2018ff8ae34e8cc24506f085f6799264f93b2bf4a16930c1575b592) |
+| Leo pays an invoice. | [Invoice payment](https://explorer-test.qday.info/tx/0xb69112e719311622e42c24cde34c260f903555e8ac224eaca0d98bf6ceb9692d) |
+| The scheduled job makes the second payment when it is due. | [Recurring payment](https://explorer-test.qday.info/tx/0x3e9b99e8757dd2e43fdbb0eb4c93632edda8cf749e9e9460ee979341d7a90248) |
 
 ## Functions
 
@@ -10,7 +66,31 @@ ioniq is a web app for tUSD8 payments on the QDay Aevum testnet. tUSD8 is a test
 | Requests and invoices | You can share a payment link or a QR code. Invoice PDFs show the payment status. |
 | Groups | You can split a bill or collect funds in a shared pot. |
 | Recurring payments | You can set the amount, interval, and number of payments. A scheduled job can submit payments when they are due. |
-| AI assistant | The assistant proposes actions for you to confirm. The account contract enforces the limits and expiration time of each session key. You can revoke session keys. |
+| AI assistant | You can describe a payment, request, or bill split in your own words. The assistant proposes an action for you to confirm. |
+
+## How a payment works
+
+```mermaid
+flowchart LR
+    User[User] -->|Selects a recipient and amount| App[ioniq web app]
+    App -->|Gets approval| Key[Passkey or device session key]
+    Key -->|Signs the transaction data| App
+    App -->|Sends the signed request| Relay[Relayer]
+    Relay -->|Submits the transaction and pays the fee| Chain[ioniq account on QDay Aevum]
+    Chain -->|Verifies approval and transfers tUSD8| Recipient[Recipient account]
+```
+
+The username registry links each `@username` to an ioniq account. Each signature applies to one account, one network, and the specified transaction data. It has an expiration time. The account contract accepts each approval only once. The relayer pays the network fee in tQDAY.
+
+### Assistant spending limits
+
+The assistant can turn a request such as “Send Leo 0.10 for coffee” into a payment card. The card shows the recipient and amount. The user confirms the payment.
+
+A user can authorize a device session key with a passkey. The account contract checks the amount per payment, the daily total, and the expiration time. The app asks for a passkey if a payment exceeds the session limits. The user can turn off assistant spending for all devices in **Assistant limits**.
+
+### What runs on Aevum
+
+The account factory and username registry run on Aevum. The invoice and group contracts record who has paid. The account contract stores each recurring schedule and checks when a payment is due. The app uses Aevum transaction records to display payment history and proof links. [System design](ARCHITECTURE.md)
 
 ## Run the app on a local chain
 
@@ -137,13 +217,6 @@ make deploy-aevum ACCOUNT=aevum-deployer
 ```
 
 Use the new deployment record to regenerate the public settings. Keep private keys and API keys in server settings or in the ignored `web/.env.local` file.
-
-### Recorded testnet transactions
-
-- [Payment to a username](https://explorer-test.qday.info/tx/0x3ceb47d4aeaca264b18c3de7d0d2ea632a5b433b3d36df9c1d580ad2bf601187)
-- [Payment with an assistant session key](https://explorer-test.qday.info/tx/0x22d43b6d8993b1a6da777a7f363372c405773f3243884ca139f3d1fed20a208a)
-- [Invoice payment](https://explorer-test.qday.info/tx/0xb69112e719311622e42c24cde34c260f903555e8ac224eaca0d98bf6ceb9692d)
-- [Complete test run](docs/testnet-e2e.json)
 
 ## Run the checks
 
