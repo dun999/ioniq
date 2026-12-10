@@ -36,10 +36,12 @@ contract Deploy is Script {
         vm.startBroadcast();
         (, address deployer,) = vm.readCallers();
 
-        if (AEVUM_TUSD8.code.length > 0) {
+        // DEPLOY_MOCK_TOKEN=true: use a fresh, freely mintable MockUSD8 even where tUSD8 exists (testnet demos).
+        bool mockToken = vm.envOr("DEPLOY_MOCK_TOKEN", false);
+        if (AEVUM_TUSD8.code.length > 0 && !mockToken) {
             d.token = AEVUM_TUSD8;
         } else {
-            require(block.chainid == ANVIL_CHAIN, "tUSD8 not found on this chain. Check the RPC (Aevum testnet is 44005).");
+            require(mockToken || block.chainid == ANVIL_CHAIN, "tUSD8 not found on this chain. Check the RPC (Aevum testnet is 44005).");
             MockUSD8 mock = new MockUSD8();
             mock.mint(deployer, 1_000e6);
             d.token = address(mock);
